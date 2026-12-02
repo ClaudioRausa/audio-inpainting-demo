@@ -1,0 +1,10 @@
+LOSS_RATE;CASE;DESCRIPTION;FILE;DELTA_PESQ;DELTA_STOI;DELTA_LSD;DELTA_PLCMOS
+10;Rappresentativo;Delta PLCMOS più vicino alla mediana;p232_170_mic2;0,242000;0,005000;0,075000;0,199000
+10;Miglioramento massimo;Massimo delta PLCMOS GAN - LPC;p257_082_mic2;0,235000;0,019000;0,059000;1,296000
+10;Caso meno favorevole;Minimo delta PLCMOS GAN - LPC;p257_109_mic2;-0,126000;-0,005000;0,035000;-0,548000
+20;Rappresentativo;Delta PLCMOS più vicino alla mediana;p257_390_mic2;-0,018000;-0,003000;0,174000;0,437000
+20;Miglioramento massimo;Massimo delta PLCMOS GAN - LPC;p232_040_mic1;0,450000;0,055000;0,070000;1,479000
+20;Caso meno favorevole;Minimo delta PLCMOS GAN - LPC;p257_188_mic1;0,411000;0,037000;0,042000;-0,468000
+30;Rappresentativo;Delta PLCMOS più vicino alla mediana;p257_059_mic2;0,233000;0,060000;-0,047000;0,473000
+30;Miglioramento massimo;Massimo delta PLCMOS GAN - LPC;p257_043_mic2;0,269000;0,048000;-0,017000;1,424000
+30;Caso meno favorevole;Minimo delta PLCMOS GAN - LPC;p257_315_mic1;0,074000;0,062000;-0,136001;-0,726000

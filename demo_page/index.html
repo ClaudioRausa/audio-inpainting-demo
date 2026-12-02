@@ -1,0 +1,1626 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>GAN V3 - Audio Inpainting Demo</title>
+
+<style>
+
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #f4f7f6;
+    color: #333;
+    margin: 0;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+h1, h2 {
+    color: #2c3e50;
+}
+
+.controls {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+select {
+    padding: 10px 15px;
+    font-size: 16px;
+    margin: 0 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+}
+
+.file-section {
+    background: white;
+    padding: 20px;
+    margin-bottom: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.file-title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+.case-label {
+    color: #2c3e50;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.case-description {
+    color: #666;
+    margin-bottom: 18px;
+}
+
+.grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.audio-card {
+    background: #f9f9f9;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+}
+
+.audio-card.clean {
+    border-left: 4px solid #3498db;
+}
+
+.audio-card.lossy {
+    border-left: 4px solid #e67e22;
+}
+
+.audio-card.lpc {
+    border-left: 4px solid #9b59b6;
+}
+
+.audio-card.gan {
+    border-left: 4px solid #2ecc71;
+}
+
+.audio-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+audio {
+    width: 100%;
+    height: 35px;
+}
+
+.metric-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.metric-table th,
+.metric-table td {
+    border: 1px solid #ddd;
+    padding: 9px;
+    text-align: center;
+}
+
+.metric-table th {
+    background: #edf2f7;
+}
+
+.metric-table tr:last-child {
+    background: #f0faf3;
+    font-weight: bold;
+}
+
+.delta-box {
+    margin-top: 15px;
+    padding: 12px;
+    background: #f4f7f6;
+    border-radius: 8px;
+}
+
+.delta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.delta-grid div {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+}
+
+.delta-grid strong {
+    margin-top: 5px;
+}
+
+.scenario-view {
+    display: none;
+}
+
+.scenario-view.active {
+    display: block;
+}
+
+@media (max-width: 600px) {
+    .delta-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .metric-table {
+        font-size: 11px;
+    }
+
+    .metric-table th,
+    .metric-table td {
+        padding: 5px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>GAN V3 - Audio Inpainting Demo</h1>
+
+    <p>
+        Confronto tra audio originale, audio degradato,
+        baseline LPC e GAN V3.
+    </p>
+
+    <p>
+        Tre registrazioni selezionate automaticamente
+        per ogni livello di packet loss.
+    </p>
+</header>
+
+<div class="controls">
+
+    <select id="typeSelect" onchange="updateView()">
+        <option value="randomized">Randomized</option>
+    </select>
+
+    <select id="lossSelect" onchange="updateView()">
+        <option value="10">10% Loss</option>
+        <option value="20">20% Loss</option>
+        <option value="30">30% Loss</option>
+    </select>
+
+</div>
+
+<div id="content">
+
+        <div id="randomized10" class="scenario-view">
+
+            <h2>Randomized - 10% Packet Loss</h2>
+        
+            <div class="file-section">
+
+                <div class="file-title">p232_170_mic2</div>
+
+                <div class="case-label">
+                    Rappresentativo
+                </div>
+
+                <div class="case-description">
+                    Delta PLCMOS più vicino alla mediana
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>2.524</td>
+                <td>0.972</td>
+                <td>5.042</td>
+                <td>3.314</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>3.142</td>
+                <td>0.978</td>
+                <td>6.479</td>
+                <td>3.635</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>3.384</td>
+                <td>0.983</td>
+                <td>6.554</td>
+                <td>3.834</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.242</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.005</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>+0.075</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>+0.199</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_170_mic2_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_170_mic2_lossy_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_170_mic2_LPC_only_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_170_mic2_repaired_001_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            
+            <div class="file-section">
+
+                <div class="file-title">p257_082_mic2</div>
+
+                <div class="case-label">
+                    Miglioramento massimo
+                </div>
+
+                <div class="case-description">
+                    Massimo delta PLCMOS GAN - LPC
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.810</td>
+                <td>0.935</td>
+                <td>5.782</td>
+                <td>2.535</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>2.428</td>
+                <td>0.950</td>
+                <td>6.679</td>
+                <td>2.802</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>2.663</td>
+                <td>0.969</td>
+                <td>6.738</td>
+                <td>4.098</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.235</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.019</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>+0.059</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>+1.296</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_082_mic2_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_082_mic2_lossy_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_082_mic2_LPC_only_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_082_mic2_repaired_001_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            
+            <div class="file-section">
+
+                <div class="file-title">p257_109_mic2</div>
+
+                <div class="case-label">
+                    Caso meno favorevole
+                </div>
+
+                <div class="case-description">
+                    Minimo delta PLCMOS GAN - LPC
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>2.078</td>
+                <td>0.966</td>
+                <td>4.122</td>
+                <td>2.847</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>2.066</td>
+                <td>0.965</td>
+                <td>6.392</td>
+                <td>2.840</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>1.940</td>
+                <td>0.960</td>
+                <td>6.427</td>
+                <td>2.292</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>-0.126</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>-0.005</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>+0.035</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>-0.548</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_109_mic2_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_109_mic2_lossy_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_109_mic2_LPC_only_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_109_mic2_repaired_001_randomized10.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            </div>
+        <div id="randomized20" class="scenario-view">
+
+            <h2>Randomized - 20% Packet Loss</h2>
+        
+            <div class="file-section">
+
+                <div class="file-title">p257_390_mic2</div>
+
+                <div class="case-label">
+                    Rappresentativo
+                </div>
+
+                <div class="case-description">
+                    Delta PLCMOS più vicino alla mediana
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.570</td>
+                <td>0.934</td>
+                <td>7.240</td>
+                <td>3.301</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>1.803</td>
+                <td>0.937</td>
+                <td>7.288</td>
+                <td>3.149</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>1.785</td>
+                <td>0.934</td>
+                <td>7.462</td>
+                <td>3.586</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>-0.018</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>-0.003</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>+0.174</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>+0.437</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_390_mic2_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_390_mic2_lossy_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_390_mic2_LPC_only_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_390_mic2_repaired_001_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            
+            <div class="file-section">
+
+                <div class="file-title">p232_040_mic1</div>
+
+                <div class="case-label">
+                    Miglioramento massimo
+                </div>
+
+                <div class="case-description">
+                    Massimo delta PLCMOS GAN - LPC
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.349</td>
+                <td>0.836</td>
+                <td>9.613</td>
+                <td>2.478</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>1.865</td>
+                <td>0.862</td>
+                <td>8.241</td>
+                <td>2.456</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>2.315</td>
+                <td>0.917</td>
+                <td>8.311</td>
+                <td>3.935</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.450</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.055</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>+0.070</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>+1.479</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_040_mic1_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_040_mic1_lossy_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_040_mic1_LPC_only_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p232_040_mic1_repaired_001_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            
+            <div class="file-section">
+
+                <div class="file-title">p257_188_mic1</div>
+
+                <div class="case-label">
+                    Caso meno favorevole
+                </div>
+
+                <div class="case-description">
+                    Minimo delta PLCMOS GAN - LPC
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.222</td>
+                <td>0.797</td>
+                <td>9.096</td>
+                <td>2.295</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>1.343</td>
+                <td>0.811</td>
+                <td>7.590</td>
+                <td>3.500</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>1.754</td>
+                <td>0.848</td>
+                <td>7.632</td>
+                <td>3.032</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.411</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.037</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>+0.042</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>-0.468</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_188_mic1_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_188_mic1_lossy_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_188_mic1_LPC_only_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_188_mic1_repaired_001_randomized20.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            </div>
+        <div id="randomized30" class="scenario-view">
+
+            <h2>Randomized - 30% Packet Loss</h2>
+        
+            <div class="file-section">
+
+                <div class="file-title">p257_059_mic2</div>
+
+                <div class="case-label">
+                    Rappresentativo
+                </div>
+
+                <div class="case-description">
+                    Delta PLCMOS più vicino alla mediana
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.214</td>
+                <td>0.786</td>
+                <td>9.928</td>
+                <td>1.531</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>1.446</td>
+                <td>0.800</td>
+                <td>8.764</td>
+                <td>1.486</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>1.679</td>
+                <td>0.860</td>
+                <td>8.717</td>
+                <td>1.959</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.233</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.060</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>-0.047</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>+0.473</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_059_mic2_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_059_mic2_lossy_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_059_mic2_LPC_only_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_059_mic2_repaired_001_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            
+            <div class="file-section">
+
+                <div class="file-title">p257_043_mic2</div>
+
+                <div class="case-label">
+                    Miglioramento massimo
+                </div>
+
+                <div class="case-description">
+                    Massimo delta PLCMOS GAN - LPC
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.182</td>
+                <td>0.715</td>
+                <td>11.535</td>
+                <td>2.122</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>1.433</td>
+                <td>0.747</td>
+                <td>9.179</td>
+                <td>2.260</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>1.702</td>
+                <td>0.795</td>
+                <td>9.162</td>
+                <td>3.684</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.269</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.048</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>-0.017</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>+1.424</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_043_mic2_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_043_mic2_lossy_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_043_mic2_LPC_only_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_043_mic2_repaired_001_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            
+            <div class="file-section">
+
+                <div class="file-title">p257_315_mic1</div>
+
+                <div class="case-label">
+                    Caso meno favorevole
+                </div>
+
+                <div class="case-description">
+                    Minimo delta PLCMOS GAN - LPC
+                </div>
+            
+    <table class="metric-table">
+        <thead>
+            <tr>
+                <th>Sistema</th>
+                <th>PESQ</th>
+                <th>STOI</th>
+                <th>LSD</th>
+                <th>PLCMOS</th>
+            </tr>
+        </thead>
+        <tbody>
+    
+            <tr>
+                <td>Lossy</td>
+                <td>1.143</td>
+                <td>0.818</td>
+                <td>10.311</td>
+                <td>1.985</td>
+            </tr>
+        
+            <tr>
+                <td>Baseline LPC</td>
+                <td>1.150</td>
+                <td>0.784</td>
+                <td>8.800</td>
+                <td>2.856</td>
+            </tr>
+        
+            <tr>
+                <td>GAN V3</td>
+                <td>1.224</td>
+                <td>0.846</td>
+                <td>8.664</td>
+                <td>2.130</td>
+            </tr>
+        
+        </tbody>
+    </table>
+    
+            <div class="delta-box">
+                <strong>Differenza GAN V3 - Baseline LPC</strong>
+
+                <div class="delta-grid">
+            
+                    <div>
+                        <span>PESQ</span>
+                        <strong>+0.074</strong>
+                    </div>
+                
+                    <div>
+                        <span>STOI</span>
+                        <strong>+0.062</strong>
+                    </div>
+                
+                    <div>
+                        <span>LSD</span>
+                        <strong>-0.136</strong>
+                    </div>
+                
+                    <div>
+                        <span>PLCMOS</span>
+                        <strong>-0.726</strong>
+                    </div>
+                
+                </div>
+
+                <small>
+                    Per PESQ, STOI e PLCMOS un delta positivo
+                    è migliore. Per LSD un delta negativo è migliore.
+                </small>
+            </div>
+            <div class="grid-container">
+                    <div class="audio-card clean">
+
+                        <div class="audio-title">
+                            Originale Clean
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_315_mic1_clean.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lossy">
+
+                        <div class="audio-title">
+                            Audio Lossy
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_315_mic1_lossy_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card lpc">
+
+                        <div class="audio-title">
+                            Baseline LPC
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_315_mic1_LPC_only_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                    <div class="audio-card gan">
+
+                        <div class="audio-title">
+                            GAN V3 - Epoch 100
+                        </div>
+
+                        <audio controls preload="none">
+                            <source
+                                src="audio/p257_315_mic1_repaired_001_randomized30.wav"
+                                type="audio/wav"
+                            >
+                            Il browser non supporta l'audio.
+                        </audio>
+
+                    </div>
+                
+                </div>
+            </div>
+            </div>
+</div>
+
+<script>
+
+function updateView() {
+
+    const type = document.getElementById('typeSelect').value;
+    const loss = document.getElementById('lossSelect').value;
+
+    const targetId = type + loss;
+
+    document.querySelectorAll('.scenario-view').forEach(el => {
+        el.classList.remove('active');
+    });
+
+    const target = document.getElementById(targetId);
+
+    if (target) {
+        target.classList.add('active');
+    }
+}
+
+// Un solo audio riprodotto alla volta.
+document.addEventListener('play', function(event) {
+
+    const audios = document.getElementsByTagName('audio');
+
+    for (let i = 0; i < audios.length; i++) {
+
+        if (audios[i] !== event.target) {
+            audios[i].pause();
+        }
+    }
+
+}, true);
+
+window.onload = updateView;
+
+</script>
+
+</body>
+</html>
